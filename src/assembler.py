@@ -1,12 +1,15 @@
-"""Translate the variant 1 JSON assembly language to instruction fields."""
+"""Assemble variant 1 JSON programs into UVM machine code."""
 
 import argparse
 import json
 from collections.abc import Sequence
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 
 REGISTER_BITS = 4
+OPCODE_BITS = 6
+INSTRUCTION_BYTES = 5
 MIN_OPERAND = 0
 
 INSTRUCTIONS = {
@@ -28,6 +31,9 @@ INSTRUCTIONS = {
         ("D", "base", REGISTER_BITS),
         ("E", "dst", REGISTER_BITS),
     )),
+}
+OPERANDS_BY_OPCODE = {
+    opcode: operands for opcode, operands in INSTRUCTIONS.values()
 }
 
 
@@ -95,37 +101,70 @@ def translate(program: object) -> list[dict[str, int]]:
     return instructions
 
 
-def format_fields(instruction: dict[str, int]) -> str:
-    """Format fields as in the examples from the specification."""
-    values = ", ".join(f"{key}={value}" for key, value in instruction.items())
-    return f"({values})"
+def encode_instruction(instruction: dict[str, int]) -> bytes:
+    """Pack validated instruction fields into five little-endian bytes."""
+    opcode = instruction["A"]
+    word = opcode
+    offset = OPCODE_BITS
+    for field, _, width in OPERANDS_BY_OPCODE[opcode]:
+        word |= instruction[field] << offset
+        offset += width
+    return word.to_bytes(INSTRUCTION_BYTES, byteorder="little")
+
+
+def encode_program(program: Sequence[dict[str, int]]) -> bytes:
+    """Concatenate machine instructions in program order."""
+    return b"".join(encode_instruction(instruction) for instruction in program)
+
+
+def write_binary(output: Path, code: bytes) -> None:
+    """Write the entire file before replacing the output path."""
+    output.parent.mkdir(parents=True, exist_ok=True)
+    pending = NamedTemporaryFile(
+        dir=output.parent, prefix=".uvm-", suffix=".tmp", delete=False,
+    )
+    pending_path = Path(pending.name)
+    try:
+        with pending:
+            pending.write(code)
+        pending_path.replace(output)
+    finally:
+        pending_path.unlink(missing_ok=True)
+
+
+def print_test_bytes(code: bytes) -> None:
+    """Print one comma-separated hexadecimal byte sequence per instruction."""
+    for offset in range(0, len(code), INSTRUCTION_BYTES):
+        instruction = code[offset:offset + INSTRUCTION_BYTES]
+        print(", ".join(f"0x{byte:02X}" for byte in instruction))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Parse CLI arguments and print the intermediate form in test mode."""
+    """Assemble a JSON file and report the size and optional byte listing."""
     parser = argparse.ArgumentParser(
         prog="assembler",
-        description="UVM assembler, variant 1, stage 1",
+        description="UVM assembler, variant 1, stage 2",
     )
     parser.add_argument("source", type=Path, help="source JSON program")
+    parser.add_argument("output", type=Path, help="binary output file")
     parser.add_argument(
-        "output", type=Path, help="binary output path reserved for stage 2",
-    )
-    parser.add_argument(
-        "--test", action="store_true", help="print the instruction fields",
+        "--test", action="store_true", help="print the bytes of each command",
     )
     args = parser.parse_args(argv)
 
     try:
         source = args.source.read_text(encoding="utf-8-sig")
         document = json.loads(source, object_pairs_hook=unique_object)
-        program = translate(document)
-    except (OSError, ValueError) as error:
+        code = encode_program(translate(document))
+        if args.source.resolve() == args.output.resolve():
+            raise ValueError("input and output paths must be different")
+        write_binary(args.output, code)
+    except (OSError, RuntimeError, ValueError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
 
+    print(f"Size: {len(code)} bytes")
     if args.test:
-        for instruction in program:
-            print(format_fields(instruction))
+        print_test_bytes(code)
     return 0
 
 
