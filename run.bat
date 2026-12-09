@@ -17,9 +17,9 @@ echo Python 3.10 or newer is required. Set UVM_PYTHON to python.exe. 1>&2
 exit /b 1
 
 :configured
-"%UVM_PYTHON%" -B "%~dp0src\assembler.py" %*
+"%UVM_PYTHON%" -B "%~dp0src" %*
 exit /b %errorlevel%
 
 :launcher
-py -3 -B "%~dp0src\assembler.py" %*
+py -3 -B "%~dp0src" %*
 exit /b %errorlevel%

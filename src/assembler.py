@@ -8,24 +8,29 @@ from tempfile import NamedTemporaryFile
 
 
 REGISTER_BITS = 4
+ADDRESS_BITS = 19
 OPCODE_BITS = 6
 INSTRUCTION_BYTES = 5
 MIN_OPERAND = 0
+LOAD_CONST = 0
+READ_MEM = 25
+WRITE_MEM = 32
+MUL = 23
 
 INSTRUCTIONS = {
-    "load_const": (0, (
+    "load_const": (LOAD_CONST, (
         ("B", "dst", REGISTER_BITS),
         ("C", "value", 24),
     )),
-    "read_mem": (25, (
+    "read_mem": (READ_MEM, (
         ("B", "dst", REGISTER_BITS),
-        ("C", "address", 19),
+        ("C", "address", ADDRESS_BITS),
     )),
-    "write_mem": (32, (
+    "write_mem": (WRITE_MEM, (
         ("B", "src", REGISTER_BITS),
         ("C", "addr_reg", REGISTER_BITS),
     )),
-    "mul": (23, (
+    "mul": (MUL, (
         ("B", "offset", 13),
         ("C", "lhs", REGISTER_BITS),
         ("D", "base", REGISTER_BITS),
