@@ -14,6 +14,17 @@ from src.interpreter import LAST_ADDRESS, decode_instruction, run_program
 ROOT = Path(__file__).resolve().parents[1]
 COPY_SAMPLE = ROOT / "tests" / "copy_array.json"
 MUL_SAMPLE = ROOT / "tests" / "multiply.json"
+VECTOR_START = 100
+VECTOR_END = 108
+VECTOR_FACTOR = 240
+VECTOR_SAMPLES = {
+    "vector_ascending": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "vector_mixed": [0, 17, 0, 3, 29, 1, 0, 12, 8],
+    "vector_large": [
+        16_777_215, 70_000, 1_048_576, 65_535, 10_000_000, 123_456,
+        100_000, 16_777_214, 131_072,
+    ],
+}
 EXPECTED_ARRAY = [12, 34, 8, 51]
 BETWEEN_ARRAYS = [0, 0, 0, 0, 0, 0]
 SUCCESS_STATUS = 0
@@ -157,6 +168,27 @@ class InterpreterCliTests(unittest.TestCase):
                 "end": 261,
                 "values": [7, 42],
             })
+
+    def test_scales_three_vectors_in_place(self) -> None:
+        """Assemble and run each vector and check its cells and neighbors."""
+        start = VECTOR_START - 1
+        end = VECTOR_END + 1
+        for sample, values in VECTOR_SAMPLES.items():
+            with self.subTest(sample=sample), TemporaryDirectory() as folder:
+                source = ROOT / "tests" / f"{sample}.json"
+                binary = Path(folder) / "vector.bin"
+                dump = Path(folder) / "vector.json"
+                run_cli(source, binary).check_returncode()
+                run_cli(
+                    "--interpret", binary, dump, f"{start}:{end}",
+                ).check_returncode()
+                actual = json.loads(dump.read_text(encoding="utf-8"))
+                expected_products = [value * VECTOR_FACTOR for value in values]
+                self.assertEqual(actual, {
+                    "start": start,
+                    "end": end,
+                    "values": [0, *expected_products, 0],
+                })
 
     def test_rejects_invalid_dump_range(self) -> None:
         """Reject invalid dump addresses before opening the input file."""

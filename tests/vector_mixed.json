@@ -1,0 +1,76 @@
+[
+  {"op": "load_const", "dst": 0, "value": 100},
+  {"op": "load_const", "dst": 1, "value": 240},
+
+  {"op": "load_const", "dst": 2, "value": 0},
+  {"op": "load_const", "dst": 3, "value": 100},
+  {"op": "write_mem", "src": 2, "addr_reg": 3},
+
+  {"op": "load_const", "dst": 2, "value": 17},
+  {"op": "load_const", "dst": 3, "value": 101},
+  {"op": "write_mem", "src": 2, "addr_reg": 3},
+
+  {"op": "load_const", "dst": 2, "value": 0},
+  {"op": "load_const", "dst": 3, "value": 102},
+  {"op": "write_mem", "src": 2, "addr_reg": 3},
+
+  {"op": "load_const", "dst": 2, "value": 3},
+  {"op": "load_const", "dst": 3, "value": 103},
+  {"op": "write_mem", "src": 2, "addr_reg": 3},
+
+  {"op": "load_const", "dst": 2, "value": 29},
+  {"op": "load_const", "dst": 3, "value": 104},
+  {"op": "write_mem", "src": 2, "addr_reg": 3},
+
+  {"op": "load_const", "dst": 2, "value": 1},
+  {"op": "load_const", "dst": 3, "value": 105},
+  {"op": "write_mem", "src": 2, "addr_reg": 3},
+
+  {"op": "load_const", "dst": 2, "value": 0},
+  {"op": "load_const", "dst": 3, "value": 106},
+  {"op": "write_mem", "src": 2, "addr_reg": 3},
+
+  {"op": "load_const", "dst": 2, "value": 12},
+  {"op": "load_const", "dst": 3, "value": 107},
+  {"op": "write_mem", "src": 2, "addr_reg": 3},
+
+  {"op": "load_const", "dst": 2, "value": 8},
+  {"op": "load_const", "dst": 3, "value": 108},
+  {"op": "write_mem", "src": 2, "addr_reg": 3},
+
+  {"op": "mul", "offset": 0, "lhs": 1, "base": 0, "dst": 4},
+  {"op": "load_const", "dst": 3, "value": 100},
+  {"op": "write_mem", "src": 4, "addr_reg": 3},
+
+  {"op": "mul", "offset": 1, "lhs": 1, "base": 0, "dst": 4},
+  {"op": "load_const", "dst": 3, "value": 101},
+  {"op": "write_mem", "src": 4, "addr_reg": 3},
+
+  {"op": "mul", "offset": 2, "lhs": 1, "base": 0, "dst": 4},
+  {"op": "load_const", "dst": 3, "value": 102},
+  {"op": "write_mem", "src": 4, "addr_reg": 3},
+
+  {"op": "mul", "offset": 3, "lhs": 1, "base": 0, "dst": 4},
+  {"op": "load_const", "dst": 3, "value": 103},
+  {"op": "write_mem", "src": 4, "addr_reg": 3},
+
+  {"op": "mul", "offset": 4, "lhs": 1, "base": 0, "dst": 4},
+  {"op": "load_const", "dst": 3, "value": 104},
+  {"op": "write_mem", "src": 4, "addr_reg": 3},
+
+  {"op": "mul", "offset": 5, "lhs": 1, "base": 0, "dst": 4},
+  {"op": "load_const", "dst": 3, "value": 105},
+  {"op": "write_mem", "src": 4, "addr_reg": 3},
+
+  {"op": "mul", "offset": 6, "lhs": 1, "base": 0, "dst": 4},
+  {"op": "load_const", "dst": 3, "value": 106},
+  {"op": "write_mem", "src": 4, "addr_reg": 3},
+
+  {"op": "mul", "offset": 7, "lhs": 1, "base": 0, "dst": 4},
+  {"op": "load_const", "dst": 3, "value": 107},
+  {"op": "write_mem", "src": 4, "addr_reg": 3},
+
+  {"op": "mul", "offset": 8, "lhs": 1, "base": 0, "dst": 4},
+  {"op": "load_const", "dst": 3, "value": 108},
+  {"op": "write_mem", "src": 4, "addr_reg": 3}
+]
