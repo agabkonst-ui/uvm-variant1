@@ -1,4 +1,4 @@
-"""Decode and execute the stage 3 UVM memory instructions."""
+"""Decode and execute variant 1 UVM instructions."""
 
 import argparse
 import json
@@ -39,23 +39,32 @@ def decode_instruction(instruction: bytes) -> dict[str, int]:
     return fields
 
 
+def check_memory_address(address: int) -> None:
+    """Reject an indirect address outside data memory."""
+    if not FIRST_ADDRESS <= address <= LAST_ADDRESS:
+        message = f"memory address {address} is outside 0..{LAST_ADDRESS}"
+        raise ValueError(message)
+
+
 def execute_instruction(
     fields: dict[str, int], registers: list[int], memory: list[int],
 ) -> None:
-    """Apply one decoded stage 3 instruction to registers or data memory."""
-    opcode, first, second = fields["A"], fields["B"], fields["C"]
+    """Apply one decoded instruction to registers or data memory."""
+    opcode, operand_b, operand_c = fields["A"], fields["B"], fields["C"]
     if opcode == assembler.LOAD_CONST:
-        registers[first] = second
+        registers[operand_b] = operand_c
     elif opcode == assembler.READ_MEM:
-        registers[first] = memory[second]
+        registers[operand_b] = memory[operand_c]
     elif opcode == assembler.WRITE_MEM:
-        address = registers[second]
-        if not FIRST_ADDRESS <= address <= LAST_ADDRESS:
-            message = f"memory address {address} is outside 0..{LAST_ADDRESS}"
-            raise ValueError(message)
-        memory[address] = registers[first]
+        address = registers[operand_c]
+        check_memory_address(address)
+        memory[address] = registers[operand_b]
+    elif opcode == assembler.MUL:
+        address = registers[fields["D"]] + operand_b
+        check_memory_address(address)
+        registers[fields["E"]] = registers[operand_c] * memory[address]
     else:
-        raise ValueError("mul requires stage 4")
+        raise ValueError(f"unknown opcode {opcode}")
 
 
 def run_program(code: bytes) -> list[int]:
@@ -99,7 +108,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run a binary program and save an inclusive range of its data memory."""
     parser = argparse.ArgumentParser(
         prog="interpreter",
-        description="UVM memory interpreter, variant 1, stage 3",
+        description="UVM interpreter, variant 1, stage 4",
     )
     parser.add_argument("program", type=Path, help="binary program file")
     parser.add_argument("dump", type=Path, help="JSON memory dump output file")

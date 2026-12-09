@@ -1,0 +1,10 @@
+[
+  {"op": "load_const", "dst": 0, "value": 260},
+  {"op": "load_const", "dst": 1, "value": 7},
+  {"op": "write_mem", "src": 1, "addr_reg": 0},
+  {"op": "load_const", "dst": 3, "value": 6},
+  {"op": "load_const", "dst": 15, "value": 9},
+  {"op": "mul", "offset": 251, "lhs": 3, "base": 15, "dst": 15},
+  {"op": "load_const", "dst": 0, "value": 261},
+  {"op": "write_mem", "src": 15, "addr_reg": 0}
+]

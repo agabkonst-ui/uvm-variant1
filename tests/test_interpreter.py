@@ -1,4 +1,4 @@
-"""Verify the machine-code decoder, data memory and stage 3 CLI."""
+"""Verify the machine-code decoder, data memory and interpreter CLI."""
 
 import json
 import subprocess
@@ -12,7 +12,8 @@ from src.interpreter import LAST_ADDRESS, decode_instruction, run_program
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE = ROOT / "tests" / "copy_array.json"
+COPY_SAMPLE = ROOT / "tests" / "copy_array.json"
+MUL_SAMPLE = ROOT / "tests" / "multiply.json"
 EXPECTED_ARRAY = [12, 34, 8, 51]
 BETWEEN_ARRAYS = [0, 0, 0, 0, 0, 0]
 SUCCESS_STATUS = 0
@@ -48,11 +49,10 @@ class InterpreterTests(unittest.TestCase):
                 self.assertEqual(decoded, fields)
 
     def test_rejects_bad_instructions(self) -> None:
-        """Report malformed bytes and division of work between stages."""
+        """Report malformed machine code with the instruction number."""
         cases = [
             ("3F 00 00 00 00", "instruction 1: unknown opcode 63"),
             ("00 00 00 00 80", "instruction 1: reserved instruction bits"),
-            ("D7 3E 98 7F 00", "instruction 1: mul requires stage 4"),
             ("00 00 00 00 00 20", "instruction 2: incomplete instruction"),
         ]
         for code, message in cases:
@@ -84,6 +84,43 @@ class InterpreterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, message):
             run_program(encode_program(translate(program)))
 
+    def test_multiplies_at_last_address(self) -> None:
+        """Use distinct registers and keep the full product of two constants."""
+        factor = 16_777_215
+        program = [
+            {"op": "load_const", "dst": 0, "value": LAST_ADDRESS},
+            {"op": "load_const", "dst": 1, "value": factor},
+            {"op": "write_mem", "src": 1, "addr_reg": 0},
+            {"op": "load_const", "dst": 2, "value": factor},
+            {"op": "load_const", "dst": 3, "value": LAST_ADDRESS - 3},
+            {"op": "mul", "offset": 3, "lhs": 2, "base": 3, "dst": 4},
+            {"op": "write_mem", "src": 4, "addr_reg": 5},
+        ]
+        memory = run_program(encode_program(translate(program)))
+        self.assertEqual(memory[0], 281_474_943_156_225)
+        self.assertEqual(memory[LAST_ADDRESS], factor)
+
+    def test_multiplies_by_initial_zero(self) -> None:
+        """Overwrite an existing destination register with a zero product."""
+        program = [
+            {"op": "load_const", "dst": 1, "value": 6},
+            {"op": "load_const", "dst": 2, "value": 9},
+            {"op": "mul", "offset": 0, "lhs": 1, "base": 0, "dst": 2},
+            {"op": "write_mem", "src": 2, "addr_reg": 0},
+        ]
+        memory = run_program(encode_program(translate(program)))
+        self.assertEqual(memory[0], 0)
+
+    def test_rejects_mul_address_outside_memory(self) -> None:
+        """Check the effective address after adding the offset."""
+        program = [
+            {"op": "load_const", "dst": 0, "value": LAST_ADDRESS},
+            {"op": "mul", "offset": 1, "lhs": 1, "base": 0, "dst": 2},
+        ]
+        message = f"instruction 2: memory address {LAST_ADDRESS + 1}"
+        with self.assertRaisesRegex(ValueError, message):
+            run_program(encode_program(translate(program)))
+
 
 class InterpreterCliTests(unittest.TestCase):
     """Exercise the full pipeline and preserve existing files on errors."""
@@ -93,7 +130,7 @@ class InterpreterCliTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             binary = Path(directory) / "copy array.bin"
             dump = Path(directory) / "nested output" / "dump.json"
-            assembled = run_cli(SAMPLE, binary)
+            assembled = run_cli(COPY_SAMPLE, binary)
             assembled.check_returncode()
             self.assertEqual(assembled.stdout, "Size: 120 bytes\n")
             run = run_cli("--interpret", binary, dump, "10:23")
@@ -103,6 +140,22 @@ class InterpreterCliTests(unittest.TestCase):
                 "start": 10,
                 "end": 23,
                 "values": expected,
+            })
+
+    def test_saves_reference_product_through_both_clis(self) -> None:
+        """Execute the reference mul encoding and inspect the saved product."""
+        with TemporaryDirectory() as directory:
+            binary = Path(directory) / "multiply.bin"
+            dump = Path(directory) / "multiply.json"
+            assembled = run_cli(MUL_SAMPLE, binary, "--test")
+            assembled.check_returncode()
+            self.assertIn("0xD7, 0x3E, 0x98, 0x7F, 0x00", assembled.stdout)
+            run = run_cli("--interpret", binary, dump, "260:261")
+            self.assertEqual(run.returncode, SUCCESS_STATUS, run.stderr)
+            self.assertEqual(json.loads(dump.read_text(encoding="utf-8")), {
+                "start": 260,
+                "end": 261,
+                "values": [7, 42],
             })
 
     def test_rejects_invalid_dump_range(self) -> None:
